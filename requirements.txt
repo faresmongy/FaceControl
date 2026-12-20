@@ -1,0 +1,13 @@
+# استخدم Python 3.11 أو 3.12 (64-bit)
+mediapipe==0.10.32
+opencv-contrib-python
+numpy
+PySide6-Essentials>=6.7,<7
+pyautogui==0.9.54
+pyperclip
+platformdirs
+pyttsx3
+comtypes; sys_platform == "win32"
+SpeechRecognition
+PyAudio
+vosk
