@@ -8,6 +8,12 @@ Version 8.0.0 · Python · PySide6 (Qt) · MediaPipe · Windows 10/11
 
 ---
 
+## What it looks like
+
+![Face Control running: the control panel, the camera view with the face mesh, the on-screen Arabic keyboard and the action buttons](docs/screenshots/control-panel.png)
+
+The control panel on the right, the camera with the live face mesh in the middle, the on-screen Arabic keyboard across the bottom, and the action buttons on the left. The face in the camera is a test frame, not a user: it is there to show the landmark mesh and the blink and mouth signals being read.
+
 ## Who it is for
 
 People with little or no use of their hands, for example from ALS, a spinal cord injury, cerebral palsy, muscular dystrophy, a stroke, a severe tremor or a repetitive strain injury. It is built to be set up once by a helper (a family member, carer or occupational therapist) and then used day to day by the person it is for.
