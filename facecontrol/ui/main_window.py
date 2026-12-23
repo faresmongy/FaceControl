@@ -347,6 +347,7 @@ class MainWindow(QMainWindow):
         self._slider(blink, "blink_thresh", "عتبة الإغماض", 0.01, "{:.2f}", "تضبطها المعايرة تلقائياً")
         self._toggle(blink, "blink_drag", "السحب بالإغماض الطويل")
         self._toggle(blink, "wink_double", "غمزة عين واحدة = نقر مزدوج")
+        self._slider(blink, "wink_hold_s", "مدة الغمزة", 0.05, "{:.2f} ث")
         scroll = Card("التمرير", "افتح فمك لحظة لبدء التمرير، حرّك رأسك لأعلى وأسفل، وافتحه ثانية للإنهاء.")
         self._toggle(scroll, "mouth_scroll", "التمرير بفتح الفم")
         self._slider(scroll, "mouth_thresh", "عتبة فتح الفم", 0.01, "{:.2f}")
