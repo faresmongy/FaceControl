@@ -142,7 +142,7 @@ While paused, only استئناف، بدء التحكم، إيقاف التتب�
 | `double_click_gap` | 0.55 | 0.35 to 1.2 | How long a single click waits to see whether a second blink makes it a double click. |
 | `blink_drag` | on | on, off | Allows the long closure to start a drag. |
 | `wink_double` | off | on, off | One eye closed for `wink_hold_s` while the pointer is still counts as a double click. |
-| `wink_hold_s` | 0.45 | 0.25 to 1.0 | How long the wink must be held. No control in the window; edit `settings.json` or change the default in `config.py`. |
+| `wink_hold_s` | 0.45 | 0.25 to 1.0 | How long the wink must be held. Set by the «مدة الغمزة» slider under the wink option. |
 
 ### Dwell clicking
 
@@ -187,7 +187,7 @@ While paused, only استئناف، بدء التحكم، إيقاف التتب�
 | Key | Default | Range | What it does |
 |---|---|---|---|
 | `theme` | `dark` | dark, light | Colour scheme. Switching rebuilds the windows so the icons are redrawn. |
-| `camera_index` | 0 | 0 to 5 in the config, 0 to 3 in the window | Which camera OpenCV opens. Takes effect the next time tracking starts. |
+| `camera_index` | 0 | 0 to 5, six entries in the window | Which camera OpenCV opens. Takes effect the next time tracking starts. |
 | `start_tracking_on_launch` | off | on, off | Starts tracking as soon as the window opens. |
 | `show_toolbar` | on | on, off | Shows the floating toolbar while tracking. |
 | `onboarded` | off | on, off | Set to true after the setup wizard has been seen. Not shown in the window. |
@@ -196,16 +196,11 @@ There is also one setting that is not in `settings.json`: "تشغيل البرن
 ويندوز" writes a value under the current user's `Run` key in the registry. It
 is Windows only and the switch is disabled elsewhere.
 
-## Things that are not wired up
+## Worth knowing
 
-- `wink_hold_s` has no control in the window. The wink option itself
-  (`wink_double`) is there, so the timing can only be changed by editing
-  `settings.json`.
-- The camera list in the window offers cameras 1 to 4 (`camera_index` 0 to 3),
-  although the config accepts 0 to 5. A fifth or sixth camera can only be
-  chosen by editing the settings file.
-- The global hotkey has no visible state. If Windows refuses the registration
-  because another program owns the combination, the app does not say so.
+- The global hotkey is registered once at startup. If Windows refuses it because
+  another program owns the combination, the activity list on the home page says
+  so when the app opens, and pausing from the window keeps working. There is no
+  permanent indicator after that message scrolls out of the list.
 - "فتح المتصفح" opens `https://www.google.com` through `os.startfile`, so it
-  opens in whatever the system default browser is; it does not look for Chrome
-  specifically even though the internal table has a `chrome` entry.
+  opens in whatever the system default browser is.
