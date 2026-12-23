@@ -146,7 +146,7 @@ class Sounds:
                 for f, d in self.TONES[name]:
                     winsound.Beep(f, d)
             except Exception:
-                pass
+                log.warning("could not play the %s cue", name, exc_info=True)
             finally:
                 self._busy.release()
 
