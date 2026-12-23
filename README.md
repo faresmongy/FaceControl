@@ -289,11 +289,20 @@ Tracking cannot start, and "ابدأ التحكم" ends with the camera message 
 
 ## Known limits
 
+**No performance numbers are published here.** Frame rate and end-to-end latency depend on the camera, the processor and the display, and they have not been measured on real hardware yet, so this README does not quote any. The camera panel shows a live frame counter while tracking runs; that is the only performance figure the app reports, and it is measured on the machine it runs on, not in this repository.
+
+
 - **Primary monitor only.** There is no multi-monitor support; the pointer is mapped to the main screen.
 - **Elevated windows.** Windows will not let a normal program move the cursor inside a window that runs as administrator. Face Control has to run elevated itself to reach those.
 - **Unsigned executable.** The built `.exe` and installer are not code-signed, so Windows SmartScreen will warn. For wide distribution, buy a code-signing certificate.
 - **Not a medical device.** It is not certified or approved as a medical device, and it must not be the only way to call for help in an emergency.
 - **Per-person setup.** Blink detection depends on lighting, glasses and the camera angle. Calibrate for each user, and re-check after moving the camera or changing display scaling.
+
+- **One camera at a time.** The window offers cameras 1 to 4 by index, and a change takes effect the next time tracking starts.
+- **The model is downloaded once.** The MediaPipe model is fetched the first time the camera starts, which needs internet that once. The vision side is offline after that.
+- **Offline voice needs a model folder.** Vosk recognition looks for `vosk-ar` or `vosk-en` in the data folder; without it, offline recognition does not start. The online engine sends the audio to Google.
+- **Sound cues are Windows only.** The beeps use `winsound`, so elsewhere the app runs silently.
+- **Settings are global.** One settings file per user on the machine, with no per-person profiles, so a shared computer needs the settings changed back by hand.
 
 ## Project layout
 
