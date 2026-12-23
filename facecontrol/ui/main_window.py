@@ -443,7 +443,7 @@ class MainWindow(QMainWindow):
         general = Card("عام")
         self._combo(general, "theme", "المظهر", [("dark", "داكن"), ("light", "فاتح")],
                     after=lambda v: self.theme_changed.emit(v))
-        self._combo(general, "camera_index", "الكاميرا", [(i, f"كاميرا {i + 1}") for i in range(4)],
+        self._combo(general, "camera_index", "الكاميرا", [(i, f"كاميرا {i + 1}") for i in range(6)],
                     "يُطبَّق عند بدء التحكم التالي")
         self._toggle(general, "start_tracking_on_launch", "بدء التحكم عند فتح البرنامج")
         auto = Toggle(get_autostart())
