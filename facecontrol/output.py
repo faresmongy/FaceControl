@@ -106,7 +106,7 @@ class SystemOutput:
         self.pg.hotkey("ctrl", "v")
 
 
-APPS = {"chrome": "chrome", "browser": "https://www.google.com", "notepad": "notepad",
+APPS = {"browser": "https://www.google.com", "notepad": "notepad",
         "calc": "calc", "explorer": "explorer"}
 
 
