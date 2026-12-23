@@ -126,6 +126,18 @@ class CameraWorker:
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         return cap
 
+    def _open_error_message(self, cv2):
+        """رسالة مختلفة: كاميرا مشغولة مقابل كاميرا غير موجودة."""
+        try:
+            probe = cv2.VideoCapture(self.cfg["camera_index"])
+            if probe.isOpened():
+                probe.release()
+                return ("الكاميرا موجودة لكن برنامجاً آخر يستخدمها. "
+                        "أغلق البرنامج الآخر ثم اضغط «ابدأ التحكم» مرة أخرى.")
+        except Exception:
+            log.exception("camera probe failed")
+        return "لم يتم العثور على كاميرا متصلة. وصّل الكاميرا ثم اضغط «ابدأ التحكم» مرة أخرى."
+
     def _run(self, stop):
         cap = detector = None
         try:
@@ -134,7 +146,7 @@ class CameraWorker:
             detector = FaceDetector(model)
             cap = self._open(cv2)
             if not cap.isOpened():
-                self.on_error("تعذّر فتح الكاميرا. تأكد أنها موصولة وغير مستخدمة في برنامج آخر.")
+                self.on_error(self._open_error_message(cv2))
                 return
             fails = frames = fps = 0
             mark = time.monotonic()
