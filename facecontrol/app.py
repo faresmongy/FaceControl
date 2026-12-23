@@ -82,6 +82,8 @@ class Application(QObject):
         self.wizard = None
         self.active = False
         self.last_preview = 0.0
+        self.last_frame_at = 0.0
+        self._stall_notice = False
         self.bridge.frame.connect(self._on_frame)
         self.bridge.camera_error.connect(self._on_camera_error)
         self.bridge.event.connect(self._on_event)
@@ -152,6 +154,8 @@ class Application(QObject):
             self.window.add_activity("الكاميرا ما زالت تُغلق، أعد المحاولة")
             return
         self.active = True
+        self.last_frame_at = time.monotonic()
+        self._stall_notice = False
         self.hub.enabled = True
         self.window.set_running(True)
         self.window.camera.message = "جارٍ تشغيل الكاميرا…"
@@ -227,6 +231,7 @@ class Application(QObject):
     def _on_frame(self, rgb, landmarks, snap, fps):
         if not self.active:
             return
+        self.last_frame_at = time.monotonic()
         self.hub.eyes_closed = snap["eyes_closed"]
         if self.wizard and rgb is not None:
             self.wizard.on_frame(rgb, landmarks, snap)
@@ -249,6 +254,7 @@ class Application(QObject):
             self.ring.show_progress(0, "")
 
     def _sync(self):
+        self._check_camera_frames()
         # لا نقر تحديقي عاماً فوق أزرار تملك مؤقتها الخاص أو فوق نوافذنا الطافية
         pos = self.cursor_pos()
         self.hub.paused = self.controller.paused
@@ -256,6 +262,20 @@ class Application(QObject):
         over = self.hub.over_button or any(
             w.isVisible() and w.frameGeometry().contains(pos) for w in zones)
         self.controller.suppress_dwell = bool(over)
+
+    def _check_camera_frames(self):
+        """لو توقفت الصور فالكاميرا غالباً مفتوحة عند برنامج آخر: أظهر رسالة وأعد المحاولة."""
+        if not self.active:
+            return
+        if time.monotonic() - self.last_frame_at <= 2.5:
+            self._stall_notice = False
+            return
+        if self._stall_notice:
+            return
+        self._stall_notice = True
+        self.window.camera.clear("لا تصل صور من الكاميرا. قد تكون مستخدمة في برنامج آخر، "
+                                 "وسأحاول فتحها مرة أخرى.")
+        self.window.add_activity("الكاميرا لا ترسل صوراً")
 
     @staticmethod
     def cursor_pos():
