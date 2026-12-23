@@ -189,6 +189,22 @@ Arabic, English and numbers/symbols layouts, a shortcuts page (`Ctrl+C`, `Ctrl+V
 
 Keys can be pressed by **dwell** (about a second on a key) instead of by blinking, which is much less tiring for longer text. Word prediction draws on an 8,000-word Arabic list and an 8,000-word English list and on what the user actually types, learned locally into `words.json`.
 
+## Shortcuts and settings
+
+| Where | What |
+|---|---|
+| `Ctrl` + `Alt` + `P` | Pause or resume from any program. Windows only, registered when the app starts. |
+| `--version`, `--self-test` | Print the version, or check the modules, the model and the data files. |
+| Main window | Start and stop, pause, recentre, two-phase eye calibration, keyboard, voice, and the blink, dwell or both method. |
+| Floating toolbar | The next dwell action, keyboard, recentre, pause. |
+| On-screen keyboard | Arabic, English and number layouts, 16 phrases, 25 shortcut keys, 4 programs, word suggestions, speak instead of type. |
+| Voice | 31 commands, with or without tracking. |
+
+Every setting, with its default, its range and what it does, is in
+[docs/SHORTCUTS-AND-SETTINGS.md](docs/SHORTCUTS-AND-SETTINGS.md), together with
+the voice command table and the handful of settings that have no control in the
+window.
+
 ## First run
 
 A short setup wizard: choose the click method (blink, dwell, or both), check the camera, then calibrate. Calibration has two phases: look normally at the screen, then close the eyes until a tone sounds. Both phases set the neutral head position and the blink threshold for this person, in this chair, with this lighting.
