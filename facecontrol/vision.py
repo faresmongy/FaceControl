@@ -103,6 +103,7 @@ class CameraWorker:
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=3)
             if self._thread.is_alive():
+                log.warning("previous camera thread still running; not starting a second one")
                 return False
         self._stop = threading.Event()
         self.controller.start()
@@ -115,6 +116,9 @@ class CameraWorker:
         self.controller.stop()
         if wait and self._thread:
             self._thread.join(timeout=3)
+            if self._thread.is_alive():
+                log.warning("camera thread did not finish within 3 s; "
+                            "the device may still be open")
 
     def _open(self, cv2):
         index = self.cfg["camera_index"]
