@@ -1,4 +1,5 @@
 """عناصر مشتركة: أزرار التحديق، البطاقات، المفاتيح المنزلقة، العدّادات."""
+import logging
 import time
 import weakref
 
@@ -8,6 +9,8 @@ from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QLabel, QPu
                                QVBoxLayout, QWidget)
 
 from . import theme
+
+log = logging.getLogger(__name__)
 
 
 class DwellHub(QObject):
@@ -36,6 +39,7 @@ class DwellHub(QObject):
                     if b.rect().contains(local) and b.visibleRegion().contains(local):
                         return b
             except RuntimeError:       # حُذف كائن Qt
+                log.debug("dropping a button whose Qt object was deleted")
                 self.buttons.discard(b)
         return None
 
@@ -44,7 +48,7 @@ class DwellHub(QObject):
             try:
                 self.current.set_progress(0.0)
             except RuntimeError:
-                pass
+                log.debug("dwell progress not reset: the Qt object was deleted")
         self.current = None
         self.fired_at = None
 
