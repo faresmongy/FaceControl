@@ -163,6 +163,170 @@ By default the pointer follows head rotation: about 16° of yaw and 12° of pitc
 
 Details worth knowing:
 
+
+**A hands-free way to use a computer.** Face Control lets someone who cannot use their hands drive a normal Windows PC with head movement, eye blinks, gaze, mouth and voice: move the cursor, click, drag, scroll, type on an on-screen keyboard, and run the machine by speaking.
+
+It exists so that a person who cannot use a mouse or keyboard can still use a computer on their own terms, at their own desk, without waiting for someone to move the pointer for them.
+
+Version 8.0.0 · Python · PySide6 (Qt) · MediaPipe · Windows 10/11
+
+---
+
+## Demo
+
+A screen recording of Face Control running on Windows: the control panel, the live camera view, and the Arabic on-screen keyboard opening as a key highlights. The face in the video is mosaicked on purpose.
+
+[Watch the full demo, 19 seconds](docs/demo/facecontrol-demo.mp4)
+
+![Face Control demo: the control panel, the camera view and the Arabic on-screen keyboard with one key highlighted](docs/demo/facecontrol-preview.gif)
+
+## What it looks like
+
+![Face Control running: the control panel, the camera view with the face mesh, the on-screen Arabic keyboard and the action buttons](docs/screenshots/control-panel.png)
+
+The control panel on the right, the camera with the live face mesh in the middle, the on-screen Arabic keyboard across the bottom, and the action buttons on the left. The face in the camera is a test frame, not a user: it is there to show the landmark mesh and the blink and mouth signals being read.
+
+## Who it is for
+
+People with little or no use of their hands, for example from ALS, a spinal cord injury, cerebral palsy, muscular dystrophy, a stroke, a severe tremor or a repetitive strain injury. It is built to be set up once by a helper (a family member, carer or occupational therapist) and then used day to day by the person it is for.
+
+Nothing about it needs a special device. A webcam and a normal PC are enough, which also means it can be tried before anything is bought.
+
+## What it does
+
+- **Head movement moves the pointer.** Turn or tilt your head and the cursor follows, smoothed so it does not jitter and with a gentle acceleration curve so small movements near the centre are precise.
+- **Blinks are the buttons.** A short deliberate blink is a left click, two blinks a double click, a longer one a right click, a longer one still starts a drag that the next deliberate blink releases. Involuntary blinking is filtered out by duration.
+- **Dwell mode** clicks by staring: hold the pointer inside a small circle for about a second.
+- **Opening the mouth** starts and stops scrolling, and while scrolling the head scrolls.
+- **An on-screen keyboard** with Arabic, English, numbers, shortcuts, app launchers and quick phrases, with word prediction.
+- **Voice commands**, either fully offline (Vosk) or online (Google speech), in Arabic or English, plus spoken feedback.
+- **A companion can pause it instantly** with `Ctrl+Alt+P` from any program.
+
+## Architecture
+
+Four parts, and only one of them touches the camera.
+
+```mermaid
+flowchart TB
+  APP["Application (app.py)<br/>wires the parts together, owns the global hotkey"]
+  subgraph UI["Qt interface"]
+    MW["MainWindow<br/>control panel, camera view, settings pages"]
+    KB["KeyboardWindow<br/>Arabic, English, numbers, shortcuts, apps, phrases"]
+    OV["Toolbar and progress ring<br/>floating windows that never take focus"]
+    HUB["DwellHub<br/>dwell timer for on-screen buttons"]
+  end
+  subgraph CAM["Camera thread"]
+    CW["CameraWorker<br/>owns the camera, 640x480 at 30 fps"]
+    FD["FaceDetector<br/>MediaPipe FaceLandmarker"]
+  end
+  CORE["Controller (engine.py)<br/>pure logic: no camera, no Qt"]
+  subgraph OUT["Output"]
+    SO["SystemOutput<br/>cursor, clicks, keystrokes, text"]
+    SN["Sounds<br/>short beeps"]
+  end
+  subgraph VOICE["Voice, optional"]
+    VS["VoiceService<br/>Vosk offline or Google online"]
+    CM["commands.match()<br/>phrase to action"]
+  end
+  CFG["Config<br/>settings.json"]
+  PRED["Predictor<br/>word suggestions"]
+
+  APP --> MW
+  APP --> KB
+  APP --> OV
+  APP --> CORE
+  APP --> VS
+  CW --> FD
+  FD --> CORE
+  CORE --> SO
+  CORE --> SN
+  CORE -.->|"state for the UI"| MW
+  KB --> HUB
+  OV --> HUB
+  HUB -.->|"suppress the general dwell"| CORE
+  VS --> CM
+  CM --> CORE
+  KB --> SO
+  CFG -.-> CORE
+  CFG -.-> CW
+  PRED -.-> KB
+```
+
+### One frame, from camera to action
+
+```mermaid
+flowchart LR
+  A["Camera frame<br/>BGR, 640x480"] --> B["Flip horizontally,<br/>convert to RGB"]
+  B --> C["MediaPipe FaceLandmarker<br/>landmarks, blendshapes,<br/>transformation matrix"]
+  C --> D["FaceSignals<br/>yaw, pitch, nose x and y,<br/>blink left and right, jaw"]
+  D --> E["Controller.step()"]
+  E --> F["Pointer target<br/>head rotation or nose position"]
+  F --> G["One Euro filter<br/>and acceleration curve"]
+  G --> H["Cursor move"]
+  E --> I["Blink classifier<br/>how long the eyes stayed shut"]
+  I --> J["Click, right click, double click,<br/>drag start and drag end"]
+  E --> K["Dwell timer<br/>pointer held inside the radius"]
+  K --> L["Dwell action<br/>left, right, double, drag, scroll"]
+  E --> M["Mouth open<br/>held for the mouth hold time"]
+  M --> N["Scroll on or scroll off"]
+  H --> O["Windows input<br/>cursor position, clicks, keystrokes"]
+  J --> O
+  L --> O
+  N --> O
+```
+
+## How it works
+
+Three layers, and the camera code never touches the control logic.
+
+**1. Vision thread** (`facecontrol/vision.py`)
+
+One thread owns the camera and nothing else does. Each frame goes to MediaPipe's FaceLandmarker in video mode, which returns face landmarks, blendshape scores for the eyes and mouth, and a facial transformation matrix. Head rotation comes from the transformation matrix (yaw and pitch in degrees), eye closure from `eyeBlinkLeft` / `eyeBlinkRight`, mouth opening from `jawOpen`. Those are packed into a small `FaceSignals` record and handed to the engine.
+
+The model file, `face_landmarker.task`, is downloaded automatically the first time the camera starts (internet needed once). It is read as bytes rather than by path, so a Windows user name in Arabic or any other non-ASCII characters does not break it.
+
+**2. Control engine** (`facecontrol/engine.py`)
+
+Pure Python. No camera, no Qt, no screen calls of its own: it receives signals, a clock value, and an output object that it drives. `Controller.step(signals, now)` runs one frame and returns a snapshot the UI can draw. Inside it:
+
+- pointer mapping, with a **One Euro filter** (strong smoothing when the head is still, little lag when it moves) and an acceleration curve;
+- the blink classifier, which turns a sequence of closed/open states into click, double click, right click, drag start and drag end;
+- the dwell timer;
+- mouth and scroll state;
+- calibration, pause, and the safety releases when the face is lost.
+
+All state sits behind one lock, and time is passed in rather than read from the system clock, which is why the whole thing is testable with synthetic signals and a fake output (see `tests/test_engine.py`).
+
+**3. Qt interface** (`facecontrol/app.py`, `facecontrol/ui/`)
+
+The main window shows the live camera preview with landmarks drawn over the face, the current state, and every setting as a slider or toggle. Background threads hand events to the UI thread through Qt signals, so nothing touches widgets from the wrong thread.
+
+Two floating windows sit on top of everything:
+
+- a **progress ring around the cursor** that fills while a blink is being held or while a dwell is in progress, so the user can see what the computer is about to do;
+- a **toolbar** showing the current dwell action, with pause, recenter, keyboard and settings buttons.
+
+The keyboard and toolbar are created as no-activate, click-through-capable windows, so pressing them does not steal focus from the program being used. Dwell over the app's own buttons is suppressed, because those buttons run their own timers.
+
+### Pointer mapping
+
+By default the pointer follows head rotation: about 16° of yaw and 12° of pitch carry the cursor from the centre of the screen to the edge. Sensitivity, vertical boost and direction inversion are adjustable, and a **nose position** mode is available for someone who can move their head only a little. Recentring resets the neutral point to wherever the head is right now.
+
+## Gestures
+
+| Movement | Result |
+|---|---|
+| Turn / tilt the head | Move the pointer |
+| Close the eyes about half a second | Left click |
+| Two deliberate blinks | Double click |
+| Keep the eyes closed 1 to 2 seconds | Right click |
+| Keep the eyes closed 2 seconds or more | Start dragging; a deliberate blink releases |
+| Hold the pointer still (dwell mode on) | The action chosen in the sidebar: left, right, double, drag or scroll |
+| Open the mouth for about 0.6 s | Start or stop scrolling |
+| `Ctrl+Alt+P` | Pause or resume (for the helper) |
+
+Details worth knowing:
+
 - A blink shorter than 0.35 s is ignored as involuntary, so ordinary blinking never clicks.
 - The left click is delayed by about half a second to see whether a second blink is coming; if it does, the click becomes a double click.
 - While the eyes are closing, the pointer jumps back a fraction of a second and freezes, so a click does not drift away from its target.
@@ -258,6 +422,22 @@ python -m pytest -q
 ```
 
 54 tests, all of them headless. `tests/test_engine.py` drives the blink, dwell, drag and scroll state machines with synthetic signals and a fake output object; `tests/test_vision.py` checks the signal extraction from a MediaPipe result; `tests/test_ui.py` builds the real application with Qt's offscreen platform and exercises the wizard, keyboard and settings; `tests/test_text_and_config.py` covers settings validation and command matching. The test suite never touches a camera or the real mouse. Two of the tests run the real MediaPipe model on a still frame; they skip until `face_landmarker.task` has been downloaded, which the app does the first time the camera starts.
+
+## Technical decisions
+
+- **The signal pipeline is pure.** `facecontrol/engine.py` imports no Qt and never touches the camera; time is passed in rather than read from the clock. The blink, dwell, drag and scroll state machines are the part most likely to break, and this way they can be driven with synthetic signals and a fake output in tests instead of a face and a webcam.
+- **The camera lives on its own thread and reaches the interface only through Qt signals.** A slow frame or a camera that stops answering cannot block the drawing or the 33 ms timer that moves the pointer.
+- **One model, one frame in, landmarks out.** MediaPipe FaceLandmarker is used as shipped, with no training and no dataset, because the target is a normal laptop with no GPU.
+- **Settings are validated on load and anything unreadable falls back to the default.** A hand-edited settings file should never stop the app from starting.
+- **One log file, written by one configured handler, with excepthooks on the main thread and on worker threads.** A problem a user reports arrives as a log file, not as a stack trace in a console they never open.
+
+## Problems hit and how they were fixed
+
+- A camera reopen that raised killed the tracking thread and left the device open. The capture is now released before the retry, and a failed reopen is logged and retried instead of ending the thread.
+- A camera held by another program was reported as a missing camera. The open path now tells the two apart.
+- When frames stopped arriving, nothing said so. A stall notice now appears after about two seconds and the worker tries to reopen.
+- The pause hotkey could fail to register and say nothing. The window now reports it.
+- Logging was pinned at INFO, so the debug lines added to the dwell hub would never have been written. The level is now read from `FACECONTROL_LOG_LEVEL`.
 
 ## Troubleshooting
 
