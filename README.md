@@ -38,6 +38,79 @@ Nothing about it needs a special device. A webcam and a normal PC are enough, wh
 - **Voice commands**, either fully offline (Vosk) or online (Google speech), in Arabic or English, plus spoken feedback.
 - **A companion can pause it instantly** with `Ctrl+Alt+P` from any program.
 
+## Architecture
+
+Four parts, and only one of them touches the camera.
+
+```mermaid
+flowchart TB
+  APP["Application (app.py)<br/>wires the parts together, owns the global hotkey"]
+  subgraph UI["Qt interface"]
+    MW["MainWindow<br/>control panel, camera view, settings pages"]
+    KB["KeyboardWindow<br/>Arabic, English, numbers, shortcuts, apps, phrases"]
+    OV["Toolbar and progress ring<br/>floating windows that never take focus"]
+    HUB["DwellHub<br/>dwell timer for on-screen buttons"]
+  end
+  subgraph CAM["Camera thread"]
+    CW["CameraWorker<br/>owns the camera, 640x480 at 30 fps"]
+    FD["FaceDetector<br/>MediaPipe FaceLandmarker"]
+  end
+  CORE["Controller (engine.py)<br/>pure logic: no camera, no Qt"]
+  subgraph OUT["Output"]
+    SO["SystemOutput<br/>cursor, clicks, keystrokes, text"]
+    SN["Sounds<br/>short beeps"]
+  end
+  subgraph VOICE["Voice, optional"]
+    VS["VoiceService<br/>Vosk offline or Google online"]
+    CM["commands.match()<br/>phrase to action"]
+  end
+  CFG["Config<br/>settings.json"]
+  PRED["Predictor<br/>word suggestions"]
+
+  APP --> MW
+  APP --> KB
+  APP --> OV
+  APP --> CORE
+  APP --> VS
+  CW --> FD
+  FD --> CORE
+  CORE --> SO
+  CORE --> SN
+  CORE -.->|"state for the UI"| MW
+  KB --> HUB
+  OV --> HUB
+  HUB -.->|"suppress the general dwell"| CORE
+  VS --> CM
+  CM --> CORE
+  KB --> SO
+  CFG -.-> CORE
+  CFG -.-> CW
+  PRED -.-> KB
+```
+
+### One frame, from camera to action
+
+```mermaid
+flowchart LR
+  A["Camera frame<br/>BGR, 640x480"] --> B["Flip horizontally,<br/>convert to RGB"]
+  B --> C["MediaPipe FaceLandmarker<br/>landmarks, blendshapes,<br/>transformation matrix"]
+  C --> D["FaceSignals<br/>yaw, pitch, nose x and y,<br/>blink left and right, jaw"]
+  D --> E["Controller.step()"]
+  E --> F["Pointer target<br/>head rotation or nose position"]
+  F --> G["One Euro filter<br/>and acceleration curve"]
+  G --> H["Cursor move"]
+  E --> I["Blink classifier<br/>how long the eyes stayed shut"]
+  I --> J["Click, right click, double click,<br/>drag start and drag end"]
+  E --> K["Dwell timer<br/>pointer held inside the radius"]
+  K --> L["Dwell action<br/>left, right, double, drag, scroll"]
+  E --> M["Mouth open<br/>held for the mouth hold time"]
+  M --> N["Scroll on or scroll off"]
+  H --> O["Windows input<br/>cursor position, clicks, keystrokes"]
+  J --> O
+  L --> O
+  N --> O
+```
+
 ## How it works
 
 Three layers, and the camera code never touches the control logic.
@@ -169,6 +242,34 @@ python -m pytest -q
 ```
 
 53 tests, all of them headless. `tests/test_engine.py` drives the blink, dwell, drag and scroll state machines with synthetic signals and a fake output object; `tests/test_vision.py` checks the signal extraction from a MediaPipe result; `tests/test_ui.py` builds the real application with Qt's offscreen platform and exercises the wizard, keyboard and settings; `tests/test_text_and_config.py` covers settings validation and command matching. The test suite never touches a camera or the real mouse. Two of the tests run the real MediaPipe model on a still frame; they skip until `face_landmarker.task` has been downloaded, which the app does the first time the camera starts.
+
+## Troubleshooting
+
+### The camera does not open
+
+The app opens the camera with OpenCV's DirectShow backend on Windows, at the index in `camera_index`. If the device cannot be opened at all, tracking stops and the camera panel says "تعذّر فتح الكاميرا. تأكد أنها موصولة وغير مستخدمة في برنامج آخر." That one message covers every cause, so check in this order: the camera is plugged in and its privacy shutter is open; Windows Settings, Privacy, Camera allows desktop apps; another program (Teams, Zoom, the Camera app) has let go of it; and `camera_index` points at the right camera, because a laptop with an external camera often lists the external one as index 1.
+
+Before the camera is opened, the app loads the MediaPipe model and downloads it the first time. If that download fails, the message is different: "توقف التتبع بسبب خطأ:" followed by the network error. So a first run without internet looks like a tracking failure, not a camera failure.
+
+### The camera is already in use by another program
+
+There is no error for this case. Windows lets the app open the device and then hands it no frames, so the camera panel stays dark. After 40 empty frames in a row (about two seconds at the frame rate the app asks for) the camera thread logs "camera stalled, reopening", releases the device, waits a second and opens it again. Tracking stays on while this repeats, so the app picks the camera back up by itself once the other program lets go. Closing the other program, or setting it to release the camera when it is in the background, is the fix.
+
+### No face detected
+
+The status pill shows "لا يوجد وجه" and the pointer stops moving, because MediaPipe has not found a face at its detection confidence of 0.5. Put the light in front of you rather than behind, sit about an arm's length from the camera, keep the whole face in the frame, and take off anything that shades the eyes. If a drag or a scroll was running when the face went away, the app releases it after a second, so a lost face never leaves a mouse button held down.
+
+### The pointer jitters
+
+The pointer goes through a One Euro filter, and "تنعيم الاهتزاز" sets its cutoff: higher is steadier and a little slower to follow. Raise it a step, and lower "سرعة المؤشر" if the pointer overshoots. A camera that is not rigid, on a laptop lid that flexes or a stand that shakes, shows up directly in the pointer, and so does a moving chair. If the jitter only appears when you try to click, turn on "تسريع ذكي" for finer control near the middle of the screen. While the eyes are closing the pointer freezes and steps back to where it was 120 ms earlier, so a blink does not drag the cursor off the target.
+
+### Blinks click when they should not
+
+A closure shorter than "أقل مدة إغماض للنقرة" (0.35 s by default) is ignored on purpose, so ordinary blinking does nothing. If clicks still fire on their own, run "معايرة العين": it measures how closed your eyes read when they are open and when they are shut, and puts the threshold between the two. If it keeps happening, raise "عتبة الإغماض" a little or raise "أقل مدة إغماض للنقرة". Glasses, a bright window behind you and a low frame rate all move the measured score, which is why calibrating again after a change of light or after putting glasses on is worth the ten seconds. Dwell clicking has its own version of this: if the pointer comes to rest on something, the dwell fires, and "هامش الارتعاش" and "مدة التثبيت" are the two values to change.
+
+### The machine has no camera
+
+Tracking cannot start, and "ابدأ التحكم" ends with the camera message above. What still works without a camera: the on-screen keyboard opens from the window and can be used with a mouse, and voice commands work on their own if you start the microphone, because recognition does not touch the camera. Dwell clicking does not work, because the dwell timer only runs while tracking is on.
 
 ## Known limits
 
