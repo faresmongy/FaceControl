@@ -56,3 +56,9 @@
 
 التراخيص: PySide6 (LGPL) · MediaPipe (Apache 2.0) · الخط IBM Plex Sans Arabic (OFL) ·
 قوائم الكلمات من wordfreq (CC BY-SA 4.0).
+
+## الترخيص
+
+كود هذا المستودع منشور بترخيص MIT، انظر `LICENSE`، وتبقى تراخيص المكوّنات الخارجية المذكورة أعلاه كما هي.
+
+للتواصل: فارس منجي · fmongy9@gmail.com

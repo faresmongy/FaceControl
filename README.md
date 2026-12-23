@@ -160,7 +160,7 @@ Result: `dist\FaceControl` (the program folder) and, with Inno Setup installed, 
 python -m pytest -q
 ```
 
-39 tests. `tests/test_engine.py` drives the blink, dwell, drag and scroll state machines with synthetic signals and a fake output object; `tests/test_vision.py` checks the signal extraction from a MediaPipe result; `tests/test_ui.py` builds the real application with Qt's offscreen platform and exercises the wizard, keyboard and settings; `tests/test_text_and_config.py` covers settings validation and command matching. The test suite never touches a camera or the real mouse.
+53 tests, all of them headless. `tests/test_engine.py` drives the blink, dwell, drag and scroll state machines with synthetic signals and a fake output object; `tests/test_vision.py` checks the signal extraction from a MediaPipe result; `tests/test_ui.py` builds the real application with Qt's offscreen platform and exercises the wizard, keyboard and settings; `tests/test_text_and_config.py` covers settings validation and command matching. The test suite never touches a camera or the real mouse. Two of the tests run the real MediaPipe model on a still frame; they skip until `face_landmarker.task` has been downloaded, which the app does the first time the camera starts.
 
 ## Known limits
 
@@ -200,3 +200,13 @@ build.bat               one-command build
 - **Word lists** in `data/` were generated from [wordfreq](https://github.com/rspeer/wordfreq) with `tools/make_wordlists.py`; the underlying data is CC BY-SA 4.0, and the generated lists carry the same licence.
 
 No affiliation with Google, MediaPipe or the Qt Company. The Arabic documentation is in [README_ar.md](README_ar.md).
+
+## Licence
+
+The code in this repository is released under the MIT licence; see [LICENSE](LICENSE). The third-party components listed above keep their own licences.
+
+## Contact
+
+Fares Mongy · [fmongy9@gmail.com](mailto:fmongy9@gmail.com) · [LinkedIn](https://www.linkedin.com/in/fares-mongy-1ba705391)
+
+If you are trying Face Control for yourself or for someone you care for, open an issue with the camera you have, the version of Windows, and what the person needs to do with the computer.
