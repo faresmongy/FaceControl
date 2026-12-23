@@ -1,4 +1,5 @@
 import json
+import logging
 
 import pytest
 
@@ -49,3 +50,13 @@ def test_prediction_and_learning(tmp_path):
     assert Predictor(tmp_path / "w.json").predict("أنا ", "ar")[0] == "عطشان"
     p.forget()
     assert Predictor(tmp_path / "w.json").counts == {}
+
+
+def test_log_level_comes_from_the_environment(monkeypatch):
+    from facecontrol.config import _log_level
+    monkeypatch.delenv("FACECONTROL_LOG_LEVEL", raising=False)
+    assert _log_level() == logging.INFO
+    monkeypatch.setenv("FACECONTROL_LOG_LEVEL", "debug")
+    assert _log_level() == logging.DEBUG
+    monkeypatch.setenv("FACECONTROL_LOG_LEVEL", "nonsense")
+    assert _log_level() == logging.INFO
