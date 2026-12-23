@@ -8,6 +8,14 @@ Version 8.0.0 · Python · PySide6 (Qt) · MediaPipe · Windows 10/11
 
 ---
 
+## Demo
+
+A screen recording of Face Control running on Windows: the control panel, the live camera view, and the Arabic on-screen keyboard opening as a key highlights. The face in the video is mosaicked on purpose.
+
+[Watch the full demo, 19 seconds](docs/demo/facecontrol-demo.mp4)
+
+![Face Control demo: the control panel, the camera view and the Arabic on-screen keyboard with one key highlighted](docs/demo/facecontrol-preview.gif)
+
 ## What it looks like
 
 ![Face Control running: the control panel, the camera view with the face mesh, the on-screen Arabic keyboard and the action buttons](docs/screenshots/control-panel.png)
