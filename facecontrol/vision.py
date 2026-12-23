@@ -151,6 +151,17 @@ class CameraWorker:
             fails = frames = fps = 0
             mark = time.monotonic()
             while not stop.is_set():
+                if cap is None:
+                    stop.wait(1.0)
+                    if stop.is_set():
+                        break
+                    try:
+                        cap = self._open(cv2)
+                        fails = 0
+                        log.info("camera reopened")
+                    except Exception:
+                        log.exception("could not reopen the camera; retrying")
+                    continue
                 ok, frame = cap.read()
                 if not ok:
                     fails += 1
@@ -159,9 +170,7 @@ class CameraWorker:
                     if fails >= 40:
                         log.warning("camera stalled, reopening")
                         cap.release()
-                        stop.wait(1.0)
-                        cap = self._open(cv2)
-                        fails = 0
+                        cap = None
                     continue
                 fails = 0
                 rgb = cv2.cvtColor(cv2.flip(frame, 1), cv2.COLOR_BGR2RGB)
