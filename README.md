@@ -257,7 +257,7 @@ Result: `dist\FaceControl` (the program folder) and, with Inno Setup installed, 
 python -m pytest -q
 ```
 
-53 tests, all of them headless. `tests/test_engine.py` drives the blink, dwell, drag and scroll state machines with synthetic signals and a fake output object; `tests/test_vision.py` checks the signal extraction from a MediaPipe result; `tests/test_ui.py` builds the real application with Qt's offscreen platform and exercises the wizard, keyboard and settings; `tests/test_text_and_config.py` covers settings validation and command matching. The test suite never touches a camera or the real mouse. Two of the tests run the real MediaPipe model on a still frame; they skip until `face_landmarker.task` has been downloaded, which the app does the first time the camera starts.
+54 tests, all of them headless. `tests/test_engine.py` drives the blink, dwell, drag and scroll state machines with synthetic signals and a fake output object; `tests/test_vision.py` checks the signal extraction from a MediaPipe result; `tests/test_ui.py` builds the real application with Qt's offscreen platform and exercises the wizard, keyboard and settings; `tests/test_text_and_config.py` covers settings validation and command matching. The test suite never touches a camera or the real mouse. Two of the tests run the real MediaPipe model on a still frame; they skip until `face_landmarker.task` has been downloaded, which the app does the first time the camera starts.
 
 ## Troubleshooting
 
