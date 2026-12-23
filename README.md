@@ -263,13 +263,13 @@ python -m pytest -q
 
 ### The camera does not open
 
-The app opens the camera with OpenCV's DirectShow backend on Windows, at the index in `camera_index`. If the device cannot be opened at all, tracking stops and the camera panel says "تعذّر فتح الكاميرا. تأكد أنها موصولة وغير مستخدمة في برنامج آخر." That one message covers every cause, so check in this order: the camera is plugged in and its privacy shutter is open; Windows Settings, Privacy, Camera allows desktop apps; another program (Teams, Zoom, the Camera app) has let go of it; and `camera_index` points at the right camera, because a laptop with an external camera often lists the external one as index 1.
+The app opens the camera with OpenCV's DirectShow backend on Windows, at the index in `camera_index`. If the device cannot be opened, tracking stops and the camera panel shows one of two messages. "لم يتم العثور على كاميرا متصلة" means the device could not be opened at all: check that the camera is plugged in, that its privacy shutter is open, and that Windows Settings, Privacy, Camera allows desktop apps. "الكاميرا موجودة لكن برنامجاً آخر يستخدمها" means the device answered a probe but DirectShow could not take it, so another program is holding it. In both cases `camera_index` has to point at the right camera, because a laptop with an external camera often lists the external one as index 1.
 
 Before the camera is opened, the app loads the MediaPipe model and downloads it the first time. If that download fails, the message is different: "توقف التتبع بسبب خطأ:" followed by the network error. So a first run without internet looks like a tracking failure, not a camera failure.
 
 ### The camera is already in use by another program
 
-There is no error for this case. Windows lets the app open the device and then hands it no frames, so the camera panel stays dark. After 40 empty frames in a row (about two seconds at the frame rate the app asks for) the camera thread logs "camera stalled, reopening", releases the device, waits a second and opens it again. Tracking stays on while this repeats, so the app picks the camera back up by itself once the other program lets go. Closing the other program, or setting it to release the camera when it is in the background, is the fix.
+Depending on the driver, this either gives the "الكاميرا موجودة لكن برنامجاً آخر يستخدمها" message straight away, or the app opens the device and is handed no frames. In the second case the camera panel goes dark and, after 2.5 seconds without a frame, shows "لا تصل صور من الكاميرا. قد تكون مستخدمة في برنامج آخر، وسأحاول فتحها مرة أخرى." The camera thread also releases the device after 40 empty frames (about two seconds), waits a second and opens it again, so tracking recovers by itself once the other program lets go. Closing the other program, or setting it to release the camera when it is in the background, is the fix.
 
 ### No face detected
 
