@@ -142,6 +142,12 @@ class Config:
             self._data["onboarded"] = keep
 
 
+def _log_level():
+    """مستوى السجل: INFO افتراضياً، ويمكن تغييره بمتغير FACECONTROL_LOG_LEVEL."""
+    level = logging.getLevelName(os.environ.get("FACECONTROL_LOG_LEVEL", "INFO").upper())
+    return level if isinstance(level, int) else logging.INFO
+
+
 def setup_logging():
     logdir = data_dir() / "logs"
     logdir.mkdir(exist_ok=True)
@@ -149,7 +155,7 @@ def setup_logging():
                                   backupCount=3, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root = logging.getLogger()
-    root.setLevel(logging.INFO)
+    root.setLevel(_log_level())
     root.addHandler(handler)
     sys.excepthook = lambda t, v, tb: logging.critical("unhandled", exc_info=(t, v, tb))
     threading.excepthook = lambda a: logging.critical(
