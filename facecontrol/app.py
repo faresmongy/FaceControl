@@ -95,6 +95,9 @@ class Application(QObject):
         self.sync.start()
         self.hotkey = Hotkey(self.toggle_pause)
         qapp.installNativeEventFilter(self.hotkey)
+        if sys.platform == "win32" and not self.hotkey.ok:
+            self.window.add_activity("تعذّر تسجيل Ctrl+Alt+P لأن برنامجاً آخر يستخدمه. "
+                                     "الإيقاف المؤقت من النافذة يعمل.")
         qapp.aboutToQuit.connect(self.shutdown)
 
     def _build_windows(self):
